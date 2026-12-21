@@ -11,6 +11,7 @@ const app = document.querySelector<HTMLDivElement>('#app');
 if (!app) {
   throw new Error('#app container not found');
 }
+const appEl: HTMLDivElement = app;
 
 let selectedCategory: CultureCategory | 'Alle' = 'Alle';
 let includeArchive = false;
@@ -75,7 +76,7 @@ function render(): void {
     })
     .join('');
 
-  app.innerHTML = `
+  appEl.innerHTML = `
     <main class="board">
       <header class="board__header">
         <p class="board__eyebrow">Kultur-Board</p>
@@ -112,7 +113,7 @@ function render(): void {
     </main>
   `;
 
-  app.querySelectorAll<HTMLButtonElement>('.filter-btn').forEach((button) => {
+  appEl.querySelectorAll<HTMLButtonElement>('.filter-btn').forEach((button) => {
     button.addEventListener('click', () => {
       const nextCategory = button.dataset.category as CultureCategory | 'Alle' | undefined;
       if (!nextCategory) return;
@@ -121,7 +122,7 @@ function render(): void {
     });
   });
 
-  const archiveCheckbox = app.querySelector<HTMLInputElement>('#archiveCheckbox');
+  const archiveCheckbox = appEl.querySelector<HTMLInputElement>('#archiveCheckbox');
   archiveCheckbox?.addEventListener('change', () => {
     includeArchive = Boolean(archiveCheckbox.checked);
     render();
