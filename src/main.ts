@@ -1,60 +1,131 @@
-import './style.css'
-import heroImg from './assets/hero.png'
-import typescriptLogo from './assets/typescript.svg'
-import viteLogo from './assets/vite.svg'
-import { setupCounter } from './counter.ts'
+import './style.css';
+import {
+  CULTURE_CATEGORIES,
+  INITIAL_ENTRIES,
+  getVisibleEntries,
+  type CultureCategory,
+  type CultureEntry,
+} from './data/entries';
 
-document.querySelector<HTMLDivElement>('#app')!.innerHTML = `
-<section id="center">
-  <div class="hero">
-    <img src="${heroImg}" class="base" width="170" height="179">
-    <img src="${typescriptLogo}" class="framework" alt="TypeScript logo"/>
-    <img src="${viteLogo}" class="vite" alt="Vite logo" />
-  </div>
-  <div>
-    <h1>Get started</h1>
-    <p>Edit <code>src/main.ts</code> and save to test <code>HMR</code></p>
-  </div>
-  <button id="counter" type="button" class="counter"></button>
-</section>
+const app = document.querySelector<HTMLDivElement>('#app');
+if (!app) {
+  throw new Error('#app container not found');
+}
 
-<div class="ticks"></div>
+let selectedCategory: CultureCategory | 'Alle' = 'Alle';
+let includeArchive = false;
 
-<section id="next-steps">
-  <div id="docs">
-    <svg class="icon" role="presentation" aria-hidden="true"><use href="/icons.svg#documentation-icon"></use></svg>
-    <h2>Documentation</h2>
-    <p>Your questions, answered</p>
-    <ul>
-      <li>
-        <a href="https://vite.dev/" target="_blank">
-          <img class="logo" src="${viteLogo}" alt="" />
-          Explore Vite
-        </a>
-      </li>
-      <li>
-        <a href="https://www.typescriptlang.org" target="_blank">
-          <img class="button-icon" src="${typescriptLogo}" alt="">
-          Learn more
-        </a>
-      </li>
-    </ul>
-  </div>
-  <div id="social">
-    <svg class="icon" role="presentation" aria-hidden="true"><use href="/icons.svg#social-icon"></use></svg>
-    <h2>Connect with us</h2>
-    <p>Join the Vite community</p>
-    <ul>
-      <li><a href="https://github.com/vitejs/vite" target="_blank"><svg class="button-icon" role="presentation" aria-hidden="true"><use href="/icons.svg#github-icon"></use></svg>GitHub</a></li>
-      <li><a href="https://chat.vite.dev/" target="_blank"><svg class="button-icon" role="presentation" aria-hidden="true"><use href="/icons.svg#discord-icon"></use></svg>Discord</a></li>
-      <li><a href="https://x.com/vite_js" target="_blank"><svg class="button-icon" role="presentation" aria-hidden="true"><use href="/icons.svg#x-icon"></use></svg>X.com</a></li>
-      <li><a href="https://bsky.app/profile/vite.dev" target="_blank"><svg class="button-icon" role="presentation" aria-hidden="true"><use href="/icons.svg#bluesky-icon"></use></svg>Bluesky</a></li>
-    </ul>
-  </div>
-</section>
+function escapeHtml(value: string): string {
+  return value
+    .replaceAll('&', '&amp;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;')
+    .replaceAll('"', '&quot;')
+    .replaceAll("'", '&#39;');
+}
 
-<div class="ticks"></div>
-<section id="spacer"></section>
-`
+function renderEntryCard(entry: CultureEntry): string {
+  const safeLink =
+    entry.link && /^https?:\/\//i.test(entry.link) ? escapeHtml(entry.link) : '';
 
-setupCounter(document.querySelector<HTMLButtonElement>('#counter')!)
+  return `
+    <article class="card ${entry.highlighted ? 'card--featured' : ''}">
+      <div class="card__meta">
+        <span class="badge">${escapeHtml(entry.category)}</span>
+        <span class="card__date">${escapeHtml(entry.dateLabel)}</span>
+      </div>
+      <h2 class="card__title">${escapeHtml(entry.title)}</h2>
+      <p class="card__location">${escapeHtml(entry.location)}</p>
+      <p class="card__summary">${escapeHtml(entry.summary)}</p>
+      <div class="card__footer">
+        <span class="card__price">${escapeHtml(entry.priceLabel ?? 'Info folgt')}</span>
+        ${
+          safeLink
+            ? `<a class="card__link" href="${safeLink}" target="_blank" rel="noopener noreferrer">Details</a>`
+            : `<span class="card__status">${escapeHtml(entry.status)}</span>`
+        }
+      </div>
+    </article>
+  `;
+}
+
+function render(): void {
+  const featured =
+    INITIAL_ENTRIES.find((entry) => entry.highlighted && entry.status !== 'archive') ??
+    INITIAL_ENTRIES.find((entry) => entry.status !== 'archive');
+
+  const visibleEntries = getVisibleEntries(
+    INITIAL_ENTRIES,
+    selectedCategory,
+    includeArchive
+  );
+
+  const filterButtons = ['Alle', ...CULTURE_CATEGORIES]
+    .map((category) => {
+      const isActive = selectedCategory === category;
+      return `
+        <button
+          type="button"
+          class="filter-btn ${isActive ? 'is-active' : ''}"
+          data-category="${escapeHtml(category)}"
+        >
+          ${escapeHtml(category)}
+        </button>
+      `;
+    })
+    .join('');
+
+  app.innerHTML = `
+    <main class="board">
+      <header class="board__header">
+        <p class="board__eyebrow">Kultur-Board</p>
+        <h1>Termine, Ausstellungen &amp; Tipps</h1>
+        <p class="board__subtitle">Kompakte Übersicht für Schule und Region.</p>
+      </header>
+
+      ${
+        featured
+          ? `
+        <section class="featured" aria-label="Als Nächstes">
+          <p class="section-label">Als Nächstes</p>
+          ${renderEntryCard(featured)}
+        </section>
+      `
+          : ''
+      }
+
+      <section class="controls" aria-label="Filter">
+        <div class="filters">${filterButtons}</div>
+        <label class="archive-toggle">
+          <input type="checkbox" id="archiveCheckbox" ${includeArchive ? 'checked' : ''} />
+          <span>Archiv anzeigen</span>
+        </label>
+      </section>
+
+      <section class="grid" aria-label="Einträge">
+        ${
+          visibleEntries.length > 0
+            ? visibleEntries.map(renderEntryCard).join('')
+            : '<p class="empty">Keine Einträge für diesen Filter.</p>'
+        }
+      </section>
+    </main>
+  `;
+
+  app.querySelectorAll<HTMLButtonElement>('.filter-btn').forEach((button) => {
+    button.addEventListener('click', () => {
+      const nextCategory = button.dataset.category as CultureCategory | 'Alle' | undefined;
+      if (!nextCategory) return;
+      selectedCategory = nextCategory;
+      render();
+    });
+  });
+
+  const archiveCheckbox = app.querySelector<HTMLInputElement>('#archiveCheckbox');
+  archiveCheckbox?.addEventListener('change', () => {
+    includeArchive = Boolean(archiveCheckbox.checked);
+    render();
+  });
+}
+
+render();
