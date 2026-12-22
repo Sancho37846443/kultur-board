@@ -25,6 +25,7 @@ function readInitialTab(): TabId {
 }
 
 let activeTab: TabId = readInitialTab();
+let globalListenersBound = false;
 
 function syncUrl(tab: TabId): void {
   const params = new URLSearchParams(window.location.search);
@@ -38,6 +39,54 @@ function syncIndicator(nav: HTMLElement): void {
   if (!active || !indicator) return;
   indicator.style.width = `${active.offsetWidth}px`;
   indicator.style.transform = `translateX(${active.offsetLeft - nav.clientLeft}px)`;
+}
+
+function updateScrollProgress(): void {
+  const bar = appEl.querySelector<HTMLDivElement>('[data-scroll-bar]');
+  if (!bar) return;
+  const maxScroll = document.documentElement.scrollHeight - window.innerHeight;
+  const progress = maxScroll > 0 ? Math.min(1, Math.max(0, window.scrollY / maxScroll)) : 0;
+  bar.style.setProperty('--scroll', progress.toFixed(4));
+}
+
+function bindGlobalListeners(): void {
+  if (globalListenersBound) return;
+  globalListenersBound = true;
+
+  window.addEventListener('scroll', updateScrollProgress, { passive: true });
+  window.addEventListener('resize', () => {
+    const nav = appEl.querySelector<HTMLElement>('[data-nav]');
+    if (nav) syncIndicator(nav);
+    updateScrollProgress();
+  }, { passive: true });
+
+  window.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+      const backdrop = appEl.querySelector<HTMLElement>('.drawer-backdrop');
+      if (backdrop) {
+        backdrop.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+      }
+      return;
+    }
+
+    const isShortcut = (e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k';
+    const isSlash =
+      e.key === '/' &&
+      document.activeElement?.tagName !== 'INPUT' &&
+      document.activeElement?.tagName !== 'TEXTAREA';
+
+    if (!isShortcut && !isSlash) return;
+
+    e.preventDefault();
+    if (activeTab !== 'events') {
+      activeTab = 'events';
+      render();
+    }
+    requestAnimationFrame(() => {
+      const search = appEl.querySelector<HTMLInputElement>('[data-search="true"]');
+      search?.focus();
+    });
+  });
 }
 
 function bindSpotlight(): void {
@@ -55,6 +104,7 @@ function render(): void {
   syncUrl(activeTab);
 
   appEl.innerHTML = `
+    <div class="scroll-progress" data-scroll-bar aria-hidden="true"></div>
     <div class="shell">
       <header class="header">
         <div class="header__inner">
@@ -78,6 +128,8 @@ function render(): void {
               `
             ).join('')}
           </nav>
+
+          <span class="kbd-hint" aria-hidden="true">Strg + K</span>
         </div>
       </header>
 
@@ -97,8 +149,8 @@ function render(): void {
   const nav = appEl.querySelector<HTMLElement>('[data-nav]');
   if (nav) {
     requestAnimationFrame(() => syncIndicator(nav));
-    window.addEventListener('resize', () => syncIndicator(nav), { passive: true });
   }
+  updateScrollProgress();
 
   const stage = appEl.querySelector<HTMLDivElement>('#stage');
   if (!stage) return;
@@ -178,6 +230,7 @@ function render(): void {
   });
 
   bindSpotlight();
+  bindGlobalListeners();
 }
 
 render();

@@ -739,3 +739,87 @@ body::before {
     transition: none !important;
   }
 }
+/* Scroll-Fortschritt oben */
+.scroll-progress {
+  position: fixed;
+  top: 0;
+  left: 0;
+  height: 2px;
+  width: 100%;
+  z-index: 60;
+  transform-origin: left center;
+  transform: scaleX(var(--scroll, 0));
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0.25), #ffffff, rgba(255, 255, 255, 0.4));
+  pointer-events: none;
+}
+
+/* Dezenter Border-Beam auf dem Hero */
+.hero::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1px;
+  background: conic-gradient(
+    from var(--beam-angle, 0deg),
+    transparent 0deg 290deg,
+    rgba(255, 255, 255, 0.42) 330deg,
+    transparent 360deg
+  );
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  pointer-events: none;
+  animation: beamSpin 9s linear infinite;
+}
+
+@keyframes beamSpin {
+  to {
+    --beam-angle: 360deg;
+  }
+}
+
+@property --beam-angle {
+  syntax: "<angle>";
+  initial-value: 0deg;
+  inherits: false;
+}
+
+/* Tastatur-Hint im Header */
+.kbd-hint {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 11px;
+  color: var(--fg-subtle);
+  padding: 2px 6px;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  background: rgba(255, 255, 255, 0.03);
+}
+
+/* Staggered Grid-Auftritt bei Events */
+.events-grid .event-card {
+  animation: cardStagger 480ms var(--ease-spring) backwards;
+}
+.events-grid .event-card:nth-child(2) { animation-delay: 55ms; }
+.events-grid .event-card:nth-child(3) { animation-delay: 110ms; }
+.events-grid .event-card:nth-child(4) { animation-delay: 165ms; }
+
+@keyframes cardStagger {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.99);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero::before,
+  .events-grid .event-card {
+    animation: none !important;
+  }
+}
