@@ -2,11 +2,17 @@ import './style.css';
 
 type TabId = 'uebersicht' | 'events' | 'backstage' | 'ideen';
 
-const TABS: { id: TabId; label: string }[] = [
-  { id: 'uebersicht', label: 'Übersicht' },
-  { id: 'events', label: 'Events' },
-  { id: 'backstage', label: 'Hinter den Kulissen' },
-  { id: 'ideen', label: 'Ideen & Feedback' },
+interface TabMeta {
+  id: TabId;
+  code: string;
+  label: string;
+}
+
+const TABS: TabMeta[] = [
+  { id: 'uebersicht', code: '00', label: 'Übersicht' },
+  { id: 'events', code: '01', label: 'Events' },
+  { id: 'backstage', code: '02', label: 'Backstage' },
+  { id: 'ideen', code: '03', label: 'Ideen' },
 ];
 
 const app = document.querySelector<HTMLDivElement>('#app');
@@ -17,88 +23,129 @@ const appEl: HTMLDivElement = app;
 
 let activeTab: TabId = 'uebersicht';
 
-function renderPlaceholder(tab: TabId): string {
+function renderView(tab: TabId): string {
   if (tab === 'uebersicht') {
     return `
-      <section class="hero">
-        <div class="hero__meta">
-          <span class="status-pill">Aufbau · Schuljahr 2026/27</span>
-          <span class="eyebrow">Katharinen-Gymnasium · Ingolstadt</span>
+      <section class="monolith">
+        <div class="monolith__bar">
+          <span>REF: KATH-GYM-IN</span>
+          <span>ACHSE A–C</span>
+          <span class="accent-tag">GRUNDRÜST // AKTIV</span>
         </div>
-        <h1>Kultur, Bühne und Tipps — <span>kompakt an einem Ort.</span></h1>
-        <p class="lead">
-          Das neue Kultur-Board der Kulturlotsen. Termine an der Schule und in der Region,
-          kurze Einblicke hinter die Kulissen sowie ein direkter Draht für eure Ideen.
-        </p>
-        <div class="hero__actions">
-          <button type="button" class="btn btn--primary" data-jump="events">Zu den Events</button>
-          <button type="button" class="btn btn--ghost" data-jump="ideen">Idee vorschlagen</button>
+
+        <div class="monolith__body">
+          <p class="kicker">Kulturlotsen · Ingolstadt</p>
+          <h1>BETON, BÜHNE<br />&amp; PROGRAMM.</h1>
+          <p class="statement">
+            Redaktionelles Kultur-Board ohne Deko-Ballast. Drei getrennte Sektionen für
+            Schul- und Regionaltermine, Einblicke hinter die Kulissen sowie Ideen aus der Schülerschaft.
+          </p>
+          <div class="actions">
+            <button type="button" class="brutal-btn brutal-btn--solid" data-jump="events">
+              <span>[01] EVENTS ÖFFNEN</span>
+              <span class="arrow" aria-hidden="true">→</span>
+            </button>
+            <button type="button" class="brutal-btn" data-jump="ideen">
+              <span>[03] IDEE EINSPEISEN</span>
+              <span class="arrow" aria-hidden="true">↗</span>
+            </button>
+          </div>
         </div>
+
+        <dl class="specs">
+          <div class="specs__cell">
+            <dt>MODULSTRUKTUR</dt>
+            <dd>03 Sektionen</dd>
+          </div>
+          <div class="specs__cell">
+            <dt>AUSGABEFORMAT</dt>
+            <dd>Quick-Check + .ICS</dd>
+          </div>
+          <div class="specs__cell">
+            <dt>STATUS</dt>
+            <dd>Rohbau / Bereit</dd>
+          </div>
+        </dl>
       </section>
 
-      <section class="overview-grid" aria-label="Bereiche">
-        <button type="button" class="panel" data-jump="events">
-          <div class="panel__top">
-            <span class="panel__label">01</span>
-            <span class="panel__arrow" aria-hidden="true">↗</span>
+      <section class="slab-grid" aria-label="Bereiche">
+        <button type="button" class="slab" data-jump="events">
+          <div class="slab__head">
+            <span class="slab__code">SEC / 01</span>
+            <span class="slab__mark" aria-hidden="true">↗</span>
           </div>
-          <h3>Events</h3>
+          <h2>Events</h2>
           <p>Theater, Ausstellungen, Kino und Konzerte mit Kurzcheck, Preis-Info und Kalender-Export.</p>
-          <span class="panel__foot">Demnächst verfügbar</span>
+          <div class="slab__foot">
+            <span>MODUL AUSSTEHEND</span>
+            <span>FILTER · SUCHE</span>
+          </div>
         </button>
 
-        <button type="button" class="panel" data-jump="backstage">
-          <div class="panel__top">
-            <span class="panel__label">02</span>
-            <span class="panel__arrow" aria-hidden="true">↗</span>
+        <button type="button" class="slab" data-jump="backstage">
+          <div class="slab__head">
+            <span class="slab__code">SEC / 02</span>
+            <span class="slab__mark" aria-hidden="true">↗</span>
           </div>
-          <h3>Hinter den Kulissen</h3>
-          <p>Kurze Recaps, Fotos und Eindrücke rund um Schulprojekte und Veranstaltungen.</p>
-          <span class="panel__foot">Redaktion &amp; Recaps</span>
+          <h2>Hinter den Kulissen</h2>
+          <p>Kurze Recaps, Fotos und Notizen aus Proben, Aufbauten und Schulprojekten.</p>
+          <div class="slab__foot">
+            <span>MODUL AUSSTEHEND</span>
+            <span>RECAPS · FOTOS</span>
+          </div>
         </button>
 
-        <button type="button" class="panel" data-jump="ideen">
-          <div class="panel__top">
-            <span class="panel__label">03</span>
-            <span class="panel__arrow" aria-hidden="true">↗</span>
+        <button type="button" class="slab" data-jump="ideen">
+          <div class="slab__head">
+            <span class="slab__code">SEC / 03</span>
+            <span class="slab__mark" aria-hidden="true">↗</span>
           </div>
-          <h3>Ideen &amp; Feedback</h3>
+          <h2>Ideen &amp; Feedback</h2>
           <p>Vorschläge für Filme, Stücke, Ausstellungen oder Verbesserungen am Board.</p>
-          <span class="panel__foot">Offen für Vorschläge</span>
+          <div class="slab__foot">
+            <span>MODUL AUSSTEHEND</span>
+            <span>WORKFLOW</span>
+          </div>
         </button>
       </section>
     `;
   }
 
-  const labels: Record<Exclude<TabId, 'uebersicht'>, { nr: string; title: string; text: string }> = {
+  const copy: Record<Exclude<TabId, 'uebersicht'>, { code: string; title: string; text: string }> = {
     events: {
-      nr: '01',
+      code: 'SEC / 01',
       title: 'Events',
-      text: 'Dieser Bereich wird als Nächstes mit Suche, Filtern, Kurzcheck und Kalender-Export (.ics) ausgebaut.',
+      text: 'Sektion im Rohbau. Hier folgen Mehrfach-Filter, Suche, Detail-Drawer und .ics-Export.',
     },
     backstage: {
-      nr: '02',
+      code: 'SEC / 02',
       title: 'Hinter den Kulissen',
-      text: 'Hier folgen kurze Recaps und Eindrücke zu vergangenen Aktionen und Projekten.',
+      text: 'Sektion im Rohbau. Hier folgen kompakte Recaps und Bildstrecken nach Veranstaltungen.',
     },
     ideen: {
-      nr: '03',
+      code: 'SEC / 03',
       title: 'Ideen & Feedback',
-      text: 'Hier entsteht das Einreichungs-Formular für Vorschläge aus der Schülerschaft.',
+      text: 'Sektion im Rohbau. Hier folgt der Einreichungs-Workflow für Vorschläge ohne Backend.',
     },
   };
 
-  const content = labels[tab];
+  const item = copy[tab];
   return `
-    <section class="stub">
-      <div class="stub__top">
-        <span class="panel__label">${content.nr}</span>
-        <span class="status-pill">In Vorbereitung</span>
+    <section class="monolith">
+      <div class="monolith__bar">
+        <span>${item.code}</span>
+        <span class="accent-tag">IN VORBEREITUNG</span>
       </div>
-      <h2>${content.title}</h2>
-      <p class="lead">${content.text}</p>
-      <div class="hero__actions">
-        <button type="button" class="btn btn--ghost" data-jump="uebersicht">← Zurück zur Übersicht</button>
+      <div class="monolith__body">
+        <p class="kicker">Sektions-Platzhalter</p>
+        <h2>${item.title}</h2>
+        <p class="statement">${item.text}</p>
+        <div class="actions">
+          <button type="button" class="brutal-btn" data-jump="uebersicht">
+            <span class="arrow" aria-hidden="true">←</span>
+            <span>ZURÜCK ZUR ÜBERSICHT</span>
+          </button>
+        </div>
       </div>
     </section>
   `;
@@ -106,70 +153,61 @@ function renderPlaceholder(tab: TabId): string {
 
 function render(): void {
   appEl.innerHTML = `
-    <div class="site">
-      <header class="site-header">
-        <div class="site-header__inner">
-          <a class="brand" href="#uebersicht" data-brand="true">
-            <span class="brand__mark" aria-hidden="true">K</span>
-            <span class="brand__text">
-              <span class="brand__title">Kultur-Board</span>
-              <span class="brand__meta">Kulturlotsen</span>
-            </span>
-          </a>
-          <nav class="nav" aria-label="Hauptnavigation">
-            ${TABS.map(
-              (tab) => `
-                <button
-                  type="button"
-                  class="nav__btn ${activeTab === tab.id ? 'is-active' : ''}"
-                  data-tab="${tab.id}"
-                >
-                  ${tab.label}
-                </button>
-              `
-            ).join('')}
-          </nav>
-        </div>
+    <div class="frame">
+      <header class="topbar">
+        <a class="wordmark" href="#uebersicht" data-brand="true">
+          <span class="wordmark__box">KB</span>
+          <span class="wordmark__text">
+            <strong>KULTUR-BOARD</strong>
+            <small>KATHARINEN-GYMNASIUM</small>
+          </span>
+        </a>
+
+        <nav class="tabs" aria-label="Sektionen">
+          ${TABS.map(
+            (tab) => `
+              <button
+                type="button"
+                class="tab ${activeTab === tab.id ? 'is-active' : ''}"
+                data-tab="${tab.id}"
+              >
+                <span>${tab.code}</span>
+                <span>${tab.label}</span>
+              </button>
+            `
+          ).join('')}
+        </nav>
       </header>
 
-      <main class="container">
-        ${renderPlaceholder(activeTab)}
+      <main class="canvas">
+        <div class="canvas__stage" data-stage="${activeTab}">
+          ${renderView(activeTab)}
+        </div>
       </main>
 
-      <footer class="site-footer">
-        <div class="site-footer__inner">
-          <span>Kultur-Board · Katharinen-Gymnasium Ingolstadt</span>
-          <span>Stand: Aufbau</span>
-        </div>
+      <footer class="footbar">
+        <span>KULTUR-BOARD · INGOLSTADT</span>
+        <span>BRUTALISMUS-SHELL · V0.3</span>
       </footer>
     </div>
   `;
 
-  appEl.querySelectorAll<HTMLButtonElement>('[data-tab]').forEach((btn) => {
+  appEl.querySelectorAll<HTMLButtonElement>('[data-tab], [data-jump]').forEach((btn) => {
     btn.addEventListener('click', () => {
-      const next = btn.dataset.tab as TabId | undefined;
-      if (!next) return;
+      const next = (btn.dataset.tab ?? btn.dataset.jump) as TabId | undefined;
+      if (!next || next === activeTab) return;
       activeTab = next;
       render();
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-    });
-  });
-
-  appEl.querySelectorAll<HTMLButtonElement>('[data-jump]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      const next = btn.dataset.jump as TabId | undefined;
-      if (!next) return;
-      activeTab = next;
-      render();
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+      window.scrollTo({ top: 0, behavior: 'auto' });
     });
   });
 
   appEl.querySelector<HTMLAnchorElement>('[data-brand="true"]')?.addEventListener('click', (e) => {
     e.preventDefault();
+    if (activeTab === 'uebersicht') return;
     activeTab = 'uebersicht';
     render();
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    window.scrollTo({ top: 0, behavior: 'auto' });
   });
 }
 
