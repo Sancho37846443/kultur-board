@@ -1,5 +1,9 @@
 import './style.css';
+import { EVENTS } from './data/events';
+import { BACKSTAGE_ENTRIES } from './data/backstage';
 import { renderEventsSection } from './sections/eventsSection';
+import { renderBackstageSection } from './sections/backstageSection';
+import { renderIdeasSection } from './sections/ideasSection';
 
 type TabId = 'overview' | 'events' | 'backstage' | 'ideas';
 
@@ -25,6 +29,7 @@ function readInitialTab(): TabId {
 }
 
 let activeTab: TabId = readInitialTab();
+let paletteOpen = false;
 let globalListenersBound = false;
 
 function syncUrl(tab: TabId): void {
@@ -49,19 +54,56 @@ function updateScrollProgress(): void {
   bar.style.setProperty('--scroll', progress.toFixed(4));
 }
 
+function renderPalette(): string {
+  if (!paletteOpen) return '';
+  return `
+    <div class="palette-backdrop" data-palette-close="true">
+      <div class="palette" role="dialog" aria-modal="true" aria-label="Schnellzugriff">
+        <div class="palette__head">
+          <span>Schnellzugriff</span>
+          <button type="button" class="drawer__close" data-palette-close="true">✕</button>
+        </div>
+        <div class="palette__list">
+          <button type="button" class="palette__item" data-jump="overview">
+            <span>Übersicht</span><small>Start &amp; Kennzahlen</small>
+          </button>
+          <button type="button" class="palette__item" data-jump="events">
+            <span>Events</span><small>${EVENTS.length} Einträge · Filter &amp; .ics</small>
+          </button>
+          <button type="button" class="palette__item" data-jump="backstage">
+            <span>Backstage</span><small>${BACKSTAGE_ENTRIES.length} Recaps &amp; Notizen</small>
+          </button>
+          <button type="button" class="palette__item" data-jump="ideas">
+            <span>Ideen &amp; Feedback</span><small>Pitch-Entwurf erstellen</small>
+          </button>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
 function bindGlobalListeners(): void {
   if (globalListenersBound) return;
   globalListenersBound = true;
 
   window.addEventListener('scroll', updateScrollProgress, { passive: true });
-  window.addEventListener('resize', () => {
-    const nav = appEl.querySelector<HTMLElement>('[data-nav]');
-    if (nav) syncIndicator(nav);
-    updateScrollProgress();
-  }, { passive: true });
+  window.addEventListener(
+    'resize',
+    () => {
+      const nav = appEl.querySelector<HTMLElement>('[data-nav]');
+      if (nav) syncIndicator(nav);
+      updateScrollProgress();
+    },
+    { passive: true }
+  );
 
   window.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') {
+      if (paletteOpen) {
+        paletteOpen = false;
+        render();
+        return;
+      }
       const backdrop = appEl.querySelector<HTMLElement>('.drawer-backdrop');
       if (backdrop) {
         backdrop.dispatchEvent(new MouseEvent('click', { bubbles: true }));
@@ -73,19 +115,14 @@ function bindGlobalListeners(): void {
     const isSlash =
       e.key === '/' &&
       document.activeElement?.tagName !== 'INPUT' &&
-      document.activeElement?.tagName !== 'TEXTAREA';
+      document.activeElement?.tagName !== 'TEXTAREA' &&
+      document.activeElement?.tagName !== 'SELECT';
 
     if (!isShortcut && !isSlash) return;
 
     e.preventDefault();
-    if (activeTab !== 'events') {
-      activeTab = 'events';
-      render();
-    }
-    requestAnimationFrame(() => {
-      const search = appEl.querySelector<HTMLInputElement>('[data-search="true"]');
-      search?.focus();
-    });
+    paletteOpen = !paletteOpen;
+    render();
   });
 }
 
@@ -102,6 +139,8 @@ function bindSpotlight(): void {
 
 function render(): void {
   syncUrl(activeTab);
+
+  const activeEvents = EVENTS.filter((e) => !e.isArchive).length;
 
   appEl.innerHTML = `
     <div class="scroll-progress" data-scroll-bar aria-hidden="true"></div>
@@ -129,7 +168,7 @@ function render(): void {
             ).join('')}
           </nav>
 
-          <span class="kbd-hint" aria-hidden="true">Strg + K</span>
+          <button type="button" class="kbd-hint kbd-btn" data-palette-open="true">Strg + K</button>
         </div>
       </header>
 
@@ -140,10 +179,11 @@ function render(): void {
       <footer class="footer">
         <div class="footer__inner">
           <span>Katharinen-Gymnasium · Kulturlotsen</span>
-          <span>Editorial Dark</span>
+          <span>Editorial Dark · Module 01–03</span>
         </div>
       </footer>
     </div>
+    ${renderPalette()}
   `;
 
   const nav = appEl.querySelector<HTMLElement>('[data-nav]');
@@ -164,12 +204,17 @@ function render(): void {
         </div>
         <h1>Kultur und Termine, ruhig kuratiert.</h1>
         <p>
-          Ein sauberer Raum für Veranstaltungen an Schule und Region, Einblicke hinter die Kulissen
-          und Vorschläge aus der Schülerschaft.
+          Zentrales Board für Veranstaltungen in Ingolstadt und Umgebung, Arbeitsnotizen aus dem
+          Team und strukturierte Vorschläge ohne Backend.
         </p>
         <div class="hero__actions">
           <button type="button" class="btn btn--primary" data-jump="events">Events öffnen →</button>
           <button type="button" class="btn" data-jump="ideas">Idee einreichen</button>
+        </div>
+        <div class="overview-stats">
+          <div><strong>${activeEvents}</strong><span>Aktive Events</span></div>
+          <div><strong>${BACKSTAGE_ENTRIES.length}</strong><span>Backstage-Recaps</span></div>
+          <div><strong>0 €</strong><span>Static / Vercel</span></div>
         </div>
       </section>
 
@@ -182,49 +227,52 @@ function render(): void {
         <button type="button" class="bento__card" data-jump="backstage" data-spotlight>
           <div class="bento__top"><span>02</span><span class="bento__arrow">↗</span></div>
           <h2>Hinter den Kulissen</h2>
-          <p>Kompakte Recaps und Eindrücke zu Schulprojekten und Aktionen.</p>
+          <p>Recaps, Abläufe und Team-Notizen aus Projekten und Schulaktionen.</p>
         </button>
         <button type="button" class="bento__card" data-jump="ideas" data-spotlight>
           <div class="bento__top"><span>03</span><span class="bento__arrow">↗</span></div>
           <h2>Ideen &amp; Feedback</h2>
-          <p>Vorschläge strukturiert sammeln und zur Prüfung vorbereiten.</p>
+          <p>Vorschläge mit Live-Vorschau, Kopierfunktion und lokalem Entwurfsspeicher.</p>
         </button>
       </section>
     `;
   } else if (activeTab === 'events') {
     renderEventsSection(stage);
   } else if (activeTab === 'backstage') {
-    stage.innerHTML = `
-      <section class="stub">
-        <span class="badge">Modul 02</span>
-        <h1>Hinter den Kulissen</h1>
-        <p>Bereit für den Ausbau aus <code>src/data/backstage.ts</code>.</p>
-        <button type="button" class="btn" data-jump="overview">← Zur Übersicht</button>
-      </section>
-    `;
+    renderBackstageSection(stage);
   } else {
-    stage.innerHTML = `
-      <section class="stub">
-        <span class="badge">Modul 03</span>
-        <h1>Ideen &amp; Feedback</h1>
-        <p>Bereit für den Ausbau aus <code>src/data/ideasConfig.ts</code>.</p>
-        <button type="button" class="btn" data-jump="overview">← Zur Übersicht</button>
-      </section>
-    `;
+    renderIdeasSection(stage);
   }
 
   appEl.querySelectorAll<HTMLButtonElement>('[data-tab], [data-jump]').forEach((btn) => {
     btn.addEventListener('click', () => {
       const next = (btn.dataset.tab ?? btn.dataset.jump) as TabId | undefined;
-      if (!next || next === activeTab) return;
-      activeTab = next;
+      if (!next) return;
+      paletteOpen = false;
+      if (next !== activeTab) {
+        activeTab = next;
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
       render();
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+    });
+  });
+
+  appEl.querySelector<HTMLButtonElement>('[data-palette-open="true"]')?.addEventListener('click', () => {
+    paletteOpen = true;
+    render();
+  });
+
+  appEl.querySelectorAll<HTMLElement>('[data-palette-close="true"]').forEach((el) => {
+    el.addEventListener('click', (e) => {
+      if (e.target !== el) return;
+      paletteOpen = false;
+      render();
     });
   });
 
   appEl.querySelector<HTMLAnchorElement>('[data-brand="true"]')?.addEventListener('click', (e) => {
     e.preventDefault();
+    paletteOpen = false;
     activeTab = 'overview';
     render();
   });
