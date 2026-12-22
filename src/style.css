@@ -1123,3 +1123,65 @@ body::before {
 .event-card--compact .event-card__foot {
   padding-top: 10px;
 }
+.section-sub {
+  margin: 4px 0 0;
+  font-size: 13px;
+  color: var(--fg-subtle);
+}
+
+.imprint-note {
+  margin: 0 0 18px;
+  padding: 12px 14px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--fg-muted);
+  font-size: 13px;
+}
+
+.imprint-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  gap: 14px;
+}
+
+.imprint-card {
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border);
+  background: var(--surface);
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.imprint-card__head {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+}
+
+.imprint-card__idx {
+  font-size: 12px;
+  color: var(--fg-subtle);
+  font-variant-numeric: tabular-nums;
+}
+
+.imprint-card h2 {
+  margin: 0;
+  font-size: 15.5px;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+}
+
+.imprint-card__body {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.imprint-card__body p {
+  margin: 0;
+  font-size: 13.5px;
+  color: var(--fg-muted);
+}

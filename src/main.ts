@@ -4,10 +4,11 @@ import { BACKSTAGE_ENTRIES } from './data/backstage';
 import { renderEventsSection } from './sections/eventsSection';
 import { renderBackstageSection } from './sections/backstageSection';
 import { renderIdeasSection } from './sections/ideasSection';
+import { renderImprintSection } from './sections/imprintSection';
 
-type TabId = 'overview' | 'events' | 'backstage' | 'ideas';
+type TabId = 'overview' | 'events' | 'backstage' | 'ideas' | 'imprint';
 
-const TABS: { id: TabId; label: string }[] = [
+const NAV_TABS: { id: Exclude<TabId, 'imprint'>; label: string }[] = [
   { id: 'overview', label: 'Übersicht' },
   { id: 'events', label: 'Events' },
   { id: 'backstage', label: 'Backstage' },
@@ -22,7 +23,13 @@ const appEl: HTMLDivElement = app;
 
 function readInitialTab(): TabId {
   const raw = new URLSearchParams(window.location.search).get('tab');
-  if (raw === 'events' || raw === 'backstage' || raw === 'ideas' || raw === 'overview') {
+  if (
+    raw === 'overview' ||
+    raw === 'events' ||
+    raw === 'backstage' ||
+    raw === 'ideas' ||
+    raw === 'imprint'
+  ) {
     return raw;
   }
   return 'overview';
@@ -65,16 +72,19 @@ function renderPalette(): string {
         </div>
         <div class="palette__list">
           <button type="button" class="palette__item" data-jump="overview">
-            <span>Übersicht</span><small>Start &amp; Kennzahlen</small>
+            <span>Übersicht</span><small>Start</small>
           </button>
           <button type="button" class="palette__item" data-jump="events">
-            <span>Events</span><small>${EVENTS.length} Einträge · Filter &amp; .ics</small>
+            <span>Events</span><small>${EVENTS.length} Einträge</small>
           </button>
           <button type="button" class="palette__item" data-jump="backstage">
-            <span>Backstage</span><small>${BACKSTAGE_ENTRIES.length} Recaps &amp; Notizen</small>
+            <span>Backstage</span><small>${BACKSTAGE_ENTRIES.length} Recaps</small>
           </button>
           <button type="button" class="palette__item" data-jump="ideas">
-            <span>Ideen &amp; Feedback</span><small>Pitch-Entwurf erstellen</small>
+            <span>Ideen &amp; Feedback</span><small>Entwurf erstellen</small>
+          </button>
+          <button type="button" class="palette__item" data-jump="imprint">
+            <span>Impressum</span><small>§ 5 DDG · § 18 MStV</small>
           </button>
         </div>
       </div>
@@ -140,8 +150,6 @@ function bindSpotlight(): void {
 function render(): void {
   syncUrl(activeTab);
 
-  const activeEvents = EVENTS.filter((e) => !e.isArchive).length;
-
   appEl.innerHTML = `
     <div class="scroll-progress" data-scroll-bar aria-hidden="true"></div>
     <div class="shell">
@@ -155,7 +163,7 @@ function render(): void {
 
           <nav class="nav" data-nav aria-label="Bereiche">
             <span class="nav__indicator" aria-hidden="true"></span>
-            ${TABS.map(
+            ${NAV_TABS.map(
               (t) => `
                 <button
                   type="button"
@@ -179,7 +187,9 @@ function render(): void {
       <footer class="footer">
         <div class="footer__inner">
           <span>Katharinen-Gymnasium · Kulturlotsen</span>
-          <span>Editorial Dark · Module 01–03</span>
+          <div class="footer__links">
+            <button type="button" class="link-btn" data-jump="imprint">Impressum</button>
+          </div>
         </div>
       </footer>
     </div>
@@ -200,21 +210,12 @@ function render(): void {
       <section class="hero" data-spotlight>
         <div class="hero__eyebrow">
           <span class="hero__dot" aria-hidden="true"></span>
-          <span>Kultur-Board · Schuljahr 2026/27</span>
+          <span>Schuljahr 2026/27</span>
         </div>
         <h1>Kultur und Termine, ruhig kuratiert.</h1>
-        <p>
-          Zentrales Board für Veranstaltungen in Ingolstadt und Umgebung, Arbeitsnotizen aus dem
-          Team und strukturierte Vorschläge ohne Backend.
-        </p>
         <div class="hero__actions">
           <button type="button" class="btn btn--primary" data-jump="events">Events öffnen →</button>
           <button type="button" class="btn" data-jump="ideas">Idee einreichen</button>
-        </div>
-        <div class="overview-stats">
-          <div><strong>${activeEvents}</strong><span>Aktive Events</span></div>
-          <div><strong>${BACKSTAGE_ENTRIES.length}</strong><span>Backstage-Recaps</span></div>
-          <div><strong>0 €</strong><span>Static / Vercel</span></div>
         </div>
       </section>
 
@@ -222,17 +223,14 @@ function render(): void {
         <button type="button" class="bento__card" data-jump="events" data-spotlight>
           <div class="bento__top"><span>01</span><span class="bento__arrow">↗</span></div>
           <h2>Events</h2>
-          <p>Filterbare Termine, Kurzcheck, Merkliste und Kalender-Export als .ics.</p>
         </button>
         <button type="button" class="bento__card" data-jump="backstage" data-spotlight>
           <div class="bento__top"><span>02</span><span class="bento__arrow">↗</span></div>
-          <h2>Hinter den Kulissen</h2>
-          <p>Recaps, Abläufe und Team-Notizen aus Projekten und Schulaktionen.</p>
+          <h2>Backstage</h2>
         </button>
         <button type="button" class="bento__card" data-jump="ideas" data-spotlight>
           <div class="bento__top"><span>03</span><span class="bento__arrow">↗</span></div>
-          <h2>Ideen &amp; Feedback</h2>
-          <p>Vorschläge mit Live-Vorschau, Kopierfunktion und lokalem Entwurfsspeicher.</p>
+          <h2>Ideen</h2>
         </button>
       </section>
     `;
@@ -240,8 +238,10 @@ function render(): void {
     renderEventsSection(stage);
   } else if (activeTab === 'backstage') {
     renderBackstageSection(stage);
-  } else {
+  } else if (activeTab === 'ideas') {
     renderIdeasSection(stage);
+  } else {
+    renderImprintSection(stage);
   }
 
   appEl.querySelectorAll<HTMLButtonElement>('[data-tab], [data-jump]').forEach((btn) => {
