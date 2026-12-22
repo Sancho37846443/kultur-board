@@ -1,11 +1,13 @@
 import './style.css';
-import {
-  CULTURE_CATEGORIES,
-  INITIAL_ENTRIES,
-  getVisibleEntries,
-  type CultureCategory,
-  type CultureEntry,
-} from './data/entries';
+
+type TabId = 'uebersicht' | 'events' | 'backstage' | 'ideen';
+
+const TABS: { id: TabId; label: string }[] = [
+  { id: 'uebersicht', label: 'Übersicht' },
+  { id: 'events', label: 'Events' },
+  { id: 'backstage', label: 'Hinter den Kulissen' },
+  { id: 'ideen', label: 'Ideen & Feedback' },
+];
 
 const app = document.querySelector<HTMLDivElement>('#app');
 if (!app) {
@@ -13,118 +15,115 @@ if (!app) {
 }
 const appEl: HTMLDivElement = app;
 
-let selectedCategory: CultureCategory | 'Alle' = 'Alle';
-let includeArchive = false;
+let activeTab: TabId = 'uebersicht';
 
-function escapeHtml(value: string): string {
-  return value
-    .replaceAll('&', '&amp;')
-    .replaceAll('<', '&lt;')
-    .replaceAll('>', '&gt;')
-    .replaceAll('"', '&quot;')
-    .replaceAll("'", '&#39;');
-}
+function renderPlaceholder(tab: TabId): string {
+  if (tab === 'uebersicht') {
+    return `
+      <section class="hero">
+        <p class="eyebrow">Katharinen-Gymnasium · Ingolstadt</p>
+        <h2>Kultur, Bühne und Tipps — kompakt an einem Ort.</h2>
+        <p class="lead">
+          Das neue Kultur-Board der Kulturlotsen. Hier entstehen demnächst Termine an der Schule
+          und in der Region, kurze Einblicke hinter die Kulissen sowie ein Bereich für eure Ideen.
+        </p>
+      </section>
 
-function renderEntryCard(entry: CultureEntry): string {
-  const safeLink =
-    entry.link && /^https?:\/\//i.test(entry.link) ? escapeHtml(entry.link) : '';
+      <section class="overview-grid" aria-label="Bereiche">
+        <article class="panel">
+          <p class="panel__label">01</p>
+          <h3>Events</h3>
+          <p>Theater, Ausstellungen, Kino und Konzerte mit Kurzcheck, Preis-Info und Kalender-Export.</p>
+        </article>
+        <article class="panel">
+          <p class="panel__label">02</p>
+          <h3>Hinter den Kulissen</h3>
+          <p>Kurze Recaps, Fotos und Eindrücke rund um Schulprojekte und Veranstaltungen.</p>
+        </article>
+        <article class="panel">
+          <p class="panel__label">03</p>
+          <h3>Ideen &amp; Feedback</h3>
+          <p>Vorschläge für Filme, Stücke, Ausstellungen oder Verbesserungen am Board.</p>
+        </article>
+      </section>
+    `;
+  }
 
+  const labels: Record<Exclude<TabId, 'uebersicht'>, { title: string; text: string }> = {
+    events: {
+      title: 'Events',
+      text: 'Dieser Bereich wird als Nächstes mit Suche, Filtern, Kurzcheck und Kalender-Export (.ics) ausgebaut.',
+    },
+    backstage: {
+      title: 'Hinter den Kulissen',
+      text: 'Hier folgen kurze Recaps und Eindrücke zu vergangenen Aktionen und Projekten.',
+    },
+    ideen: {
+      title: 'Ideen & Feedback',
+      text: 'Hier entsteht das Einreichungs-Formular für Vorschläge aus der Schülerschaft.',
+    },
+  };
+
+  const content = labels[tab];
   return `
-    <article class="card ${entry.highlighted ? 'card--featured' : ''}">
-      <div class="card__meta">
-        <span class="badge">${escapeHtml(entry.category)}</span>
-        <span class="card__date">${escapeHtml(entry.dateLabel)}</span>
-      </div>
-      <h2 class="card__title">${escapeHtml(entry.title)}</h2>
-      <p class="card__location">${escapeHtml(entry.location)}</p>
-      <p class="card__summary">${escapeHtml(entry.summary)}</p>
-      <div class="card__footer">
-        <span class="card__price">${escapeHtml(entry.priceLabel ?? 'Info folgt')}</span>
-        ${
-          safeLink
-            ? `<a class="card__link" href="${safeLink}" target="_blank" rel="noopener noreferrer">Details</a>`
-            : `<span class="card__status">${escapeHtml(entry.status)}</span>`
-        }
-      </div>
-    </article>
+    <section class="stub">
+      <p class="eyebrow">In Vorbereitung</p>
+      <h2>${content.title}</h2>
+      <p class="lead">${content.text}</p>
+    </section>
   `;
 }
 
 function render(): void {
-  const featured =
-    INITIAL_ENTRIES.find((entry) => entry.highlighted && entry.status !== 'archive') ??
-    INITIAL_ENTRIES.find((entry) => entry.status !== 'archive');
-
-  const visibleEntries = getVisibleEntries(
-    INITIAL_ENTRIES,
-    selectedCategory,
-    includeArchive
-  );
-
-  const filterButtons = ['Alle', ...CULTURE_CATEGORIES]
-    .map((category) => {
-      const isActive = selectedCategory === category;
-      return `
-        <button
-          type="button"
-          class="filter-btn ${isActive ? 'is-active' : ''}"
-          data-category="${escapeHtml(category)}"
-        >
-          ${escapeHtml(category)}
-        </button>
-      `;
-    })
-    .join('');
-
   appEl.innerHTML = `
-    <main class="board">
-      <header class="board__header">
-        <p class="board__eyebrow">Kultur-Board</p>
-        <h1>Termine, Ausstellungen &amp; Tipps</h1>
-        <p class="board__subtitle">Kompakte Übersicht für Schule und Region.</p>
+    <div class="site">
+      <header class="site-header">
+        <div class="site-header__inner">
+          <a class="brand" href="#uebersicht" data-brand="true">
+            <span class="brand__title">Kultur-Board</span>
+            <span class="brand__meta">Kulturlotsen</span>
+          </a>
+          <nav class="nav" aria-label="Hauptnavigation">
+            ${TABS.map(
+              (tab) => `
+                <button
+                  type="button"
+                  class="nav__btn ${activeTab === tab.id ? 'is-active' : ''}"
+                  data-tab="${tab.id}"
+                >
+                  ${tab.label}
+                </button>
+              `
+            ).join('')}
+          </nav>
+        </div>
       </header>
 
-      ${
-        featured
-          ? `
-        <section class="featured" aria-label="Als Nächstes">
-          <p class="section-label">Als Nächstes</p>
-          ${renderEntryCard(featured)}
-        </section>
-      `
-          : ''
-      }
+      <main class="container">
+        ${renderPlaceholder(activeTab)}
+      </main>
 
-      <section class="controls" aria-label="Filter">
-        <div class="filters">${filterButtons}</div>
-        <label class="archive-toggle">
-          <input type="checkbox" id="archiveCheckbox" ${includeArchive ? 'checked' : ''} />
-          <span>Archiv anzeigen</span>
-        </label>
-      </section>
-
-      <section class="grid" aria-label="Einträge">
-        ${
-          visibleEntries.length > 0
-            ? visibleEntries.map(renderEntryCard).join('')
-            : '<p class="empty">Keine Einträge für diesen Filter.</p>'
-        }
-      </section>
-    </main>
+      <footer class="site-footer">
+        <div class="site-footer__inner">
+          <span>Kultur-Board · Katharinen-Gymnasium Ingolstadt</span>
+          <span>Stand: Aufbau</span>
+        </div>
+      </footer>
+    </div>
   `;
 
-  appEl.querySelectorAll<HTMLButtonElement>('.filter-btn').forEach((button) => {
-    button.addEventListener('click', () => {
-      const nextCategory = button.dataset.category as CultureCategory | 'Alle' | undefined;
-      if (!nextCategory) return;
-      selectedCategory = nextCategory;
+  appEl.querySelectorAll<HTMLButtonElement>('.nav__btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const next = btn.dataset.tab as TabId | undefined;
+      if (!next) return;
+      activeTab = next;
       render();
     });
   });
 
-  const archiveCheckbox = appEl.querySelector<HTMLInputElement>('#archiveCheckbox');
-  archiveCheckbox?.addEventListener('change', () => {
-    includeArchive = Boolean(archiveCheckbox.checked);
+  appEl.querySelector<HTMLAnchorElement>('[data-brand="true"]')?.addEventListener('click', (e) => {
+    e.preventDefault();
+    activeTab = 'uebersicht';
     render();
   });
 }
