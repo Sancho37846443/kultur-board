@@ -1095,3 +1095,31 @@ body::before {
     grid-template-columns: 1fr;
   }
 }
+.section-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-bottom: 16px;
+}
+
+.section-head h1 {
+  margin: 0;
+  font-size: clamp(26px, 4vw, 36px);
+  font-weight: 600;
+  letter-spacing: -0.035em;
+}
+
+.section-count {
+  font-size: 13px;
+  color: var(--fg-subtle);
+  font-variant-numeric: tabular-nums;
+}
+
+.event-card--compact {
+  gap: 14px;
+  padding: 22px;
+}
+
+.event-card--compact .event-card__foot {
+  padding-top: 10px;
+}
